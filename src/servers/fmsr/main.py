@@ -177,7 +177,7 @@ class FailureModeSensorMappingResult(BaseModel):
 
 # ── FastMCP server ────────────────────────────────────────────────────────────
 
-mcp = FastMCP("fmsr")
+mcp = FastMCP("FMSRAgent")
 
 
 @mcp.tool()

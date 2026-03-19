@@ -5,14 +5,14 @@ from workflow.planner import Planner, parse_plan
 
 _TWO_STEP = """\
 #Task1: List all available IoT sites
-#Server1: iot
+#Agent1: IoTAgent
 #Tool1: sites
 #Args1: {}
 #Dependency1: None
 #ExpectedOutput1: A list of site names
 
 #Task2: Get assets at site MAIN
-#Server2: iot
+#Agent2: IoTAgent
 #Tool2: assets
 #Args2: {"site_name": "MAIN"}
 #Dependency2: #S1
@@ -20,21 +20,21 @@ _TWO_STEP = """\
 
 _MULTI_DEP = """\
 #Task1: Get sites
-#Server1: iot
+#Agent1: IoTAgent
 #Tool1: sites
 #Args1: {}
 #Dependency1: None
 #ExpectedOutput1: Sites
 
 #Task2: Get current time
-#Server2: utilities
+#Agent2: Utilities
 #Tool2: current_date_time
 #Args2: {}
 #Dependency2: None
 #ExpectedOutput2: Current time
 
 #Task3: Combine results
-#Server3: utilities
+#Agent3: Utilities
 #Tool3: none
 #Args3: {}
 #Dependency3: #S1, #S2
@@ -58,10 +58,10 @@ class TestParsePlan:
         assert "IoT sites" in plan.steps[0].task
         assert "assets" in plan.steps[1].task
 
-    def test_server_names(self):
+    def test_agent_names(self):
         plan = parse_plan(_TWO_STEP)
-        assert plan.steps[0].server == "iot"
-        assert plan.steps[1].server == "iot"
+        assert plan.steps[0].agent == "IoTAgent"
+        assert plan.steps[1].agent == "IoTAgent"
 
     def test_tool_names(self):
         plan = parse_plan(_TWO_STEP)
@@ -110,13 +110,13 @@ class TestParsePlan:
         """
         raw = (
             "#Task1: Get sites\n"
-            "#Server1: iot\n"
+            "#Agent1: IoTAgent\n"
             "#Tool1: sites\n"
             "#Args1: {}\n"
             "#Dependency1: None\n"
             "#ExpectedOutput1: Sites\n\n"
             "#Task2: Get assets\n"
-            "#Server2: iot\n"
+            "#Agent2: IoTAgent\n"
             "#Tool2: assets\n"
             '#Args2: {"site_name": "{step_1}"}\n'
             "#Dependency2: #S1\n"
@@ -134,13 +134,13 @@ class TestParsePlan:
         """
         raw = (
             "#Task1: Get sites\n"
-            "#Server1: iot\n"
+            "#Agent1: IoTAgent\n"
             "#Tool1: sites\n"
             "#Args1: {}\n"
             "#Dependency1: None\n"
             "#ExpectedOutput1: Sites\n\n"
             "#Task2: Get assets\n"
-            "#Server2: iot\n"
+            "#Agent2: IoTAgent\n"
             "#Tool2: assets\n"
             '#Args2: {"site_name": "{step_1}"}\n'
             "#Dependency2: #S1\n"
@@ -152,7 +152,7 @@ class TestParsePlan:
     def test_invalid_args_json_falls_back_to_empty(self):
         raw = (
             "#Task1: Do something\n"
-            "#Server1: iot\n"
+            "#Agent1: IoTAgent\n"
             "#Tool1: sites\n"
             "#Args1: not-valid-json\n"
             "#Dependency1: None\n"
@@ -168,10 +168,10 @@ class TestPlanner:
         planner = Planner(llm)
         plan = planner.generate_plan(
             "List all assets",
-            {"iot": "  - sites(): List sites\n  - assets(site_name: string): List assets"},
+            {"IoTAgent": "  - sites(): List sites\n  - assets(site_name: string): List assets"},
         )
         assert len(plan.steps) == 2
-        assert plan.steps[0].server == "iot"
+        assert plan.steps[0].agent == "IoTAgent"
         assert plan.steps[1].tool == "assets"
 
     def test_generate_plan_prompt_contains_question(self, mock_llm, monkeypatch):
@@ -182,7 +182,7 @@ class TestPlanner:
 
         Planner(llm).generate_plan(
             "What sensors exist for CH-1?",
-            {"iot": "  - sites(): List sites"},
+            {"IoTAgent": "  - sites(): List sites"},
         )
         assert "What sensors exist for CH-1?" in captured[0]
 
@@ -194,7 +194,7 @@ class TestPlanner:
 
         Planner(llm).generate_plan(
             "Q",
-            {"iot": "  - sites(): List sites", "utilities": "  - current_date_time(): Get time"},
+            {"IoTAgent": "  - sites(): List sites", "Utilities": "  - current_date_time(): Get time"},
         )
-        assert "iot" in captured[0]
-        assert "utilities" in captured[0]
+        assert "IoTAgent" in captured[0]
+        assert "Utilities" in captured[0]
